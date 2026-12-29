@@ -192,12 +192,19 @@ public:
 // on 64-bit Linux): the block header is sized to preserve it
 static void Xmalloc_Aligned()
 {
-    const size_t sizes[] = { 1, 7, 8, 15, 16, 24, 40, 100, 200, 1000, 3000 };
+    // Cover every reachable static pool, including the zero-byte request.
+    const size_t sizes[] = { 0, 1, 7, 8, 15, 16, 24, 40, 100, 200, 400, 1000, 1500, 3000 };
     for (size_t size : sizes)
     {
         void* p = xmalloc(size);
         CHECK(p != NULL);
         CHECK(IsMaxAligned(p));
+        // Keep two blocks live to test both the pool base and its stride.
+        void* second = xmalloc(size);
+        CHECK(second != NULL);
+        CHECK(IsMaxAligned(second));
+        CHECK(second != p);
+        xfree(second);
         xfree(p);
     }
 
