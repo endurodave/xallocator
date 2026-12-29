@@ -24,3 +24,12 @@ jobs:
 
     - name: Run xallocator_app
       run: ./build/xallocator_app  # Run the demos and unit tests; non-zero exit on failure
+
+    - name: Configure CMake (static pools)
+      run: cmake -S . -B build-static -DCMAKE_CXX_FLAGS=-DSTATIC_POOLS
+
+    - name: Build (static pools)
+      run: cmake --build build-static
+
+    - name: Run xallocator_app (static pools)
+      run: ./build-static/xallocator_app

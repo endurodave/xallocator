@@ -27,17 +27,30 @@ static_assert(BLOCK_HEADER_SIZE >= sizeof(Allocator*), "header must hold an Allo
 	#define MAX_ALLOCATORS	10
 	#define MAX_BLOCKS		32
 
+	// The pool aligns its internal buffer to the object type. A char array
+	// only has byte alignment, so a power-of-two stride alone cannot ensure
+	// the first block is aligned to the xmalloc header size. The smallest
+	// pool can be smaller than the header; keep its block size unchanged.
+	template <size_t N>
+	struct alignas(N < BLOCK_HEADER_SIZE ? N : BLOCK_HEADER_SIZE) PoolBlock
+	{
+		char bytes[N];
+	};
+
+	template <size_t N>
+	using StaticPool = AllocatorPool<PoolBlock<N>, MAX_BLOCKS>;
+
 	// Create static storage for each static allocator instance
-	alignas(AllocatorPool<char[8], MAX_BLOCKS>) static char _allocator8 [sizeof(AllocatorPool<char[8], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[16], MAX_BLOCKS>) static char _allocator16 [sizeof(AllocatorPool<char[16], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[32], MAX_BLOCKS>) static char _allocator32 [sizeof(AllocatorPool<char[32], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[64], MAX_BLOCKS>) static char _allocator64 [sizeof(AllocatorPool<char[64], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[128], MAX_BLOCKS>) static char _allocator128 [sizeof(AllocatorPool<char[128], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[256], MAX_BLOCKS>) static char _allocator256 [sizeof(AllocatorPool<char[256], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[512], MAX_BLOCKS>) static char _allocator512 [sizeof(AllocatorPool<char[512], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[1024], MAX_BLOCKS>) static char _allocator1024 [sizeof(AllocatorPool<char[1024], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[2048], MAX_BLOCKS>) static char _allocator2048 [sizeof(AllocatorPool<char[2048], MAX_BLOCKS>)];
-	alignas(AllocatorPool<char[4096], MAX_BLOCKS>) static char _allocator4096 [sizeof(AllocatorPool<char[4096], MAX_BLOCKS>)];
+	alignas(StaticPool<8>) static char _allocator8 [sizeof(StaticPool<8>)];
+	alignas(StaticPool<16>) static char _allocator16 [sizeof(StaticPool<16>)];
+	alignas(StaticPool<32>) static char _allocator32 [sizeof(StaticPool<32>)];
+	alignas(StaticPool<64>) static char _allocator64 [sizeof(StaticPool<64>)];
+	alignas(StaticPool<128>) static char _allocator128 [sizeof(StaticPool<128>)];
+	alignas(StaticPool<256>) static char _allocator256 [sizeof(StaticPool<256>)];
+	alignas(StaticPool<512>) static char _allocator512 [sizeof(StaticPool<512>)];
+	alignas(StaticPool<1024>) static char _allocator1024 [sizeof(StaticPool<1024>)];
+	alignas(StaticPool<2048>) static char _allocator2048 [sizeof(StaticPool<2048>)];
+	alignas(StaticPool<4096>) static char _allocator4096 [sizeof(StaticPool<4096>)];
 
 	// Array of pointers to all allocator instances
 	static Allocator* _allocators[MAX_ALLOCATORS];
@@ -336,16 +349,16 @@ extern "C" void xalloc_init()
 	// For STATIC_POOLS mode, the allocators must be initialized before any other
 	// static user class constructor is run. Therefore, use placement new to initialize
 	// each allocator into the previously reserved static memory locations.
-	_allocators[0] = new (&_allocator8) AllocatorPool<char[8], MAX_BLOCKS>();
-	_allocators[1] = new (&_allocator16) AllocatorPool<char[16], MAX_BLOCKS>();
-	_allocators[2] = new (&_allocator32) AllocatorPool<char[32], MAX_BLOCKS>();
-	_allocators[3] = new (&_allocator64) AllocatorPool<char[64], MAX_BLOCKS>();
-	_allocators[4] = new (&_allocator128) AllocatorPool<char[128], MAX_BLOCKS>();
-	_allocators[5] = new (&_allocator256) AllocatorPool<char[256], MAX_BLOCKS>();
-	_allocators[6] = new (&_allocator512) AllocatorPool<char[512], MAX_BLOCKS>();
-	_allocators[7] = new (&_allocator1024) AllocatorPool<char[1024], MAX_BLOCKS>();
-	_allocators[8] = new (&_allocator2048) AllocatorPool<char[2048], MAX_BLOCKS>();
-	_allocators[9] = new (&_allocator4096) AllocatorPool<char[4096], MAX_BLOCKS>();
+	_allocators[0] = new (&_allocator8) StaticPool<8>();
+	_allocators[1] = new (&_allocator16) StaticPool<16>();
+	_allocators[2] = new (&_allocator32) StaticPool<32>();
+	_allocators[3] = new (&_allocator64) StaticPool<64>();
+	_allocators[4] = new (&_allocator128) StaticPool<128>();
+	_allocators[5] = new (&_allocator256) StaticPool<256>();
+	_allocators[6] = new (&_allocator512) StaticPool<512>();
+	_allocators[7] = new (&_allocator1024) StaticPool<1024>();
+	_allocators[8] = new (&_allocator2048) StaticPool<2048>();
+	_allocators[9] = new (&_allocator4096) StaticPool<4096>();
 
 	xunlock(lock);
 #endif
